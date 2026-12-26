@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CV Folder Sorter (Copy-Only Preview &amp; Undo)</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --border: #dfe3ea;
+      --text: #18202c;
+      --muted: #5a6678;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --ok: #15803d;
+      --ok-bg: #dcfce7;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --info: #0369a1;
+      --info-bg: #e0f2fe;
+      --purple: #6d28d9;
+      --purple-bg: #ede9fe;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 24px;
+    }
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .subtitle {
+      margin: 3px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .safety-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .pill-ok { background: var(--ok-bg); color: var(--ok); }
+    .pill-warn { background: var(--warn-bg); color: var(--warn); }
+    .pill-danger { background: var(--danger-bg); color: var(--danger); }
+    .pill-info { background: var(--info-bg); color: var(--info); }
+    .pill-purple { background: var(--purple-bg); color: var(--purple); }
+    .pill-muted { background: #eceff3; color: var(--muted); }
+    main {
+      max-width: 1280px;
+      margin: 20px auto 40px;
+      padding: 0 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 20px;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .paths {
+      font-size: 13px;
+      color: var(--muted);
+      flex: 1 1 520px;
+    }
+    .dir-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .dir-row:last-child { margin-bottom: 0; }
+    .dir-row label {
+      width: 155px;
+      font-weight: 600;
+      color: var(--text);
+      font-size: 12.5px;
+    }
+    .dir-input {
+      flex: 1 1 260px;
+      min-width: 220px;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: var(--text);
+      background: #fafbfc;
+    }
+    .dir-input:focus {
+      outline: 2px solid #93c5fd;
+      border-color: var(--accent);
+      background: #fff;
+    }
+    .btn-small {
+      padding: 7px 12px;
+      font-size: 12px;
+    }
+    .dir-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #eceff3;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    button {
+      border: 1px solid transparent;
+      border-radius: 7px;
+      padding: 9px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.12s ease, opacity 0.12s ease;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-success {
+      background: var(--ok);
+      color: #fff;
+    }
+    .btn-success:hover:not(:disabled) { background: #166534; }
+    .btn-secondary {
+      background: #fff;
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-secondary:hover:not(:disabled) { background: #f3f5f8; }
+    .btn-danger-outline {
+      background: #fff;
+      color: var(--danger);
+      border-color: #f5b4b4;
+      padding: 5px 12px;
+      font-size: 12px;
+    }
+    .btn-danger-outline:hover:not(:disabled) { background: var(--danger-bg); }
+    .banner {
+      padding: 11px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      display: none;
+    }
+    .banner.show { display: block; }
+    .banner.ok { background: var(--ok-bg); color: var(--ok); border: 1px solid #bbf7d0; }
+    .banner.err { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+    .banner.info { background: var(--info-bg); color: var(--info); border: 1px solid #bae6fd; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+    }
+    .stat {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      background: #fafbfc;
+    }
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .stat-value {
+      font-size: 22px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .stat-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .filter-btn {
+      padding: 5px 10px;
+      font-size: 12px;
+      background: #f0f2f5;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+    }
+    .filter-btn.active {
+      background: var(--text);
+      color: #fff;
+      border-color: var(--text);
+    }
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    th, td {
+      padding: 9px 10px;
+      text-align: left;
+      border-bottom: 1px solid #eceff3;
+      vertical-align: top;
+    }
+    th {
+      background: #f8fafc;
+      font-weight: 600;
+      color: var(--muted);
+      position: sticky;
+      top: 0;
+    }
+    tr:last-child td { border-bottom: none; }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      word-break: break-all;
+    }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .empty {
+      color: var(--muted);
+      font-size: 13px;
+      padding: 16px 0;
+      text-align: center;
+    }
+    .splits-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <h1>CV Folder Sorter</h1>
+        <p class="subtitle">Sort messy folders &amp; Computer Vision training/retraining datasets by project, type, split, and date with SHA-256 deduplication.</p>
+      </div>
+      <div class="safety-pills">
+        <span class="pill pill-ok">Originals Never Modified</span>
+        <span class="pill pill-ok">Copy-Only</span>
+        <span class="pill pill-ok">Never Deletes</span>
+        <span id="modePill" class="pill pill-info">Sample Data</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div id="banner" class="banner" role="status" aria-live="polite"></div>
+
+    <section class="card">
+      <div class="paths">
+        <div class="dir-row">
+          <label for="srcInput">Input (read-only):</label>
+          <input id="srcInput" class="dir-input" type="text" placeholder="Path to messy input folder" />
+          <button id="browseSrcBtn" class="btn-secondary btn-small" type="button">Browse...</button>
+        </div>
+        <div class="dir-row">
+          <label for="outInput">Output (copy-only):</label>
+          <input id="outInput" class="dir-input" type="text" placeholder="Path to separate output folder" />
+          <button id="browseOutBtn" class="btn-secondary btn-small" type="button">Browse...</button>
+        </div>
+      </div>
+      <div class="dir-actions">
+        <div class="actions">
+          <button id="loadDirsBtn" class="btn-secondary btn-small" type="button">Load Folders</button>
+          <button id="useSampleBtn" class="btn-secondary btn-small" type="button">Use Sample Data</button>
+        </div>
+        <div class="actions">
+          <button id="previewBtn" class="btn-primary">Preview Changes</button>
+          <button id="applyBtn" class="btn-success" disabled>Apply Previewed Plan</button>
+          <button id="refreshBtn" class="btn-secondary">Refresh History</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="summarySection" class="card" style="display:none;">
+      <div class="section-head">
+        <h2>Preview Summary</h2>
+        <span id="tokenInfo" class="pill pill-muted"></span>
+      </div>
+      <div class="grid" id="summaryCards"></div>
+      <div class="splits-row" id="cvSplitsRow"></div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <h2>Planned File Actions</h2>
+        <div class="filter-bar" id="filterBar">
+          <button class="filter-btn active" data-filter="all">All</button>
+          <button class="filter-btn" data-filter="sort">Sort</button>
+          <button class="filter-btn" data-filter="duplicates">Duplicates</button>
+          <button class="filter-btn" data-filter="leakage">Leakage / Overlap</button>
+          <button class="filter-btn" data-filter="warnings">CV Warnings</button>
+          <button class="filter-btn" data-filter="retrain">Retrain Split</button>
+        </div>
+      </div>
+      <div id="previewContainer">
+        <div class="empty">Click <strong>Preview Changes</strong> to inspect the dry-run plan before copying any files.</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <h2>Run History &amp; One-Click Undo</h2>
+        <span class="pill pill-muted">Undo moves run outputs to output/_undone/&lt;run_id&gt;/ (zero deletes)</span>
+      </div>
+      <div id="historyContainer">
+        <div class="empty">No runs recorded yet.</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      plan: null,
+      filter: "all",
+      defaultSource: "",
+      defaultOutput: "",
+    };
+
+    const bannerEl = document.getElementById("banner");
+    const srcInput = document.getElementById("srcInput");
+    const outInput = document.getElementById("outInput");
+    const browseSrcBtn = document.getElementById("browseSrcBtn");
+    const browseOutBtn = document.getElementById("browseOutBtn");
+    const loadDirsBtn = document.getElementById("loadDirsBtn");
+    const useSampleBtn = document.getElementById("useSampleBtn");
+    const modePill = document.getElementById("modePill");
+    const previewBtn = document.getElementById("previewBtn");
+    const applyBtn = document.getElementById("applyBtn");
+    const refreshBtn = document.getElementById("refreshBtn");
+
+    function esc(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showBanner(type, message) {
+      bannerEl.className = `banner show ${type}`;
+      bannerEl.textContent = message;
+    }
+
+    async function api(url, options = {}) {
+      const resp = await fetch(url, {
+        headers: { "Content-Type": "application/json" },
+        ...options,
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        throw new Error(data.error || `Request failed (${resp.status})`);
+      }
+      return data;
+    }
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function renderSummary(plan) {
+      const section = document.getElementById("summarySection");
+      section.style.display = "block";
+      document.getElementById("tokenInfo").textContent = `Preview token: ${plan.preview_token.slice(0, 12)}`;
+
+      const s = plan.summary;
+      const cv = s.cv;
+      const cards = [
+        ["Total Scanned", s.total_files, `${s.skipped_count} skipped`],
+        ["To Sort", s.sorted_count, `${s.renamed_count} collision rename(s)`],
+        ["Duplicates", s.duplicate_count, `${s.duplicate_pair_count} paired sidecar(s)`],
+        ["Cross-Split Leakage", cv.cross_split_leakage, "train/val/test exact matches"],
+        ["Retrain Overlap", cv.retrain_overlap, "retrain matches existing split"],
+        ["CV QA Alerts", cv.unlabeled_images + cv.orphan_labels + cv.corrupt_or_empty_images, `${cv.unlabeled_images} unlabeled · ${cv.orphan_labels} orphan · ${cv.corrupt_or_empty_images} corrupt/empty`],
+      ];
+
+      document.getElementById("summaryCards").innerHTML = cards
+        .map(
+          ([label, value, sub]) => `
+          <div class="stat">
+            <div class="stat-label">${esc(label)}</div>
+            <div class="stat-value">${esc(value)}</div>
+            <div class="stat-sub">${esc(sub)}</div>
+          </div>`
+        )
+        .join("");
+
+      const splitItems = Object.entries(cv.splits)
+        .map(([k, v]) => `<span class="pill ${k === "retrain" ? "pill-purple" : "pill-info"}">CV ${esc(k)}: ${esc(v)}</span>`)
+        .join("");
+      const pairedPill = `<span class="pill pill-ok">Paired CV images: ${esc(cv.paired_images)}</span>`;
+      document.getElementById("cvSplitsRow").innerHTML = pairedPill + splitItems;
+    }
+
+    function warningPill(w) {
+      if (w === "cross_split_leakage" || w === "corrupt_image" || w === "empty_file") {
+        return `<span class="pill pill-danger">${esc(w)}</span>`;
+      }
+      if (w === "retrain_overlap" || w === "orphan_label" || w === "unlabeled_image") {
+        return `<span class="pill pill-warn">${esc(w)}</span>`;
+      }
+      if (w === "empty_background_label") {
+        return `<span class="pill pill-info">${esc(w)}</span>`;
+      }
+      return `<span class="pill pill-muted">${esc(w)}</span>`;
+    }
+
+    function matchesFilter(item, filter) {
+      if (filter === "all") return true;
+      if (filter === "sort") return item.action === "sort";
+      if (filter === "duplicates") return item.action === "duplicate" || item.action === "duplicate_pair";
+      if (filter === "leakage") return item.leakage_type === "cross_split_leakage" || item.leakage_type === "retrain_overlap";
+      if (filter === "warnings") return item.warnings && item.warnings.length > 0;
+      if (filter === "retrain") return item.cv_stage === "retrain";
+      return true;
+    }
+
+    function renderPreviewTable() {
+      const container = document.getElementById("previewContainer");
+      if (!state.plan) {
+        container.innerHTML = `<div class="empty">Click <strong>Preview Changes</strong> to inspect the dry-run plan before copying any files.</div>`;
+        return;
+      }
+      const rows = state.plan.items.filter((item) => matchesFilter(item, state.filter));
+      if (rows.length === 0) {
+        container.innerHTML = `<div class="empty">No files match the selected filter.</div>`;
+        return;
+      }
+      const html = `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Action</th>
+                <th>Source File</th>
+                <th>Planned Destination (in output/)</th>
+                <th>Project / Split / Role</th>
+                <th>Date</th>
+                <th>SHA-256</th>
+                <th>Flags &amp; Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map((item) => {
+                const actionClass = item.action === "sort" ? "pill-ok" : "pill-warn";
+                const meta = [item.project, item.cv_stage || item.category, item.cv_role || ""].filter(Boolean).join(" / ");
+                const tags = [];
+                if (item.renamed_for_collision) tags.push(`<span class="pill pill-info">renamed</span>`);
+                if (item.paired_with) tags.push(`<span class="pill pill-muted">paired</span>`);
+                for (const w of item.warnings || []) tags.push(warningPill(w));
+                const detail = item.leakage_detail ? `<div style="font-size:11px;color:#5a6678;margin-top:3px;">${esc(item.leakage_detail)}</div>` : "";
+                return `
+                  <tr>
+                    <td><span class="pill ${actionClass}">${esc(item.action)}</span></td>
+                    <td class="mono">${esc(item.rel_path)}<div style="color:#6b7280;">${esc(formatBytes(item.size))}</div></td>
+                    <td class="mono">${esc(item.destination_rel)}</td>
+                    <td>${esc(meta)}</td>
+                    <td>${esc(item.date_bucket)}</td>
+                    <td class="mono">${esc(item.sha256.slice(0, 12))}</td>
+                    <td><div class="tags">${tags.join("")}</div>${detail}</td>
+                  </tr>`;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>`;
+      container.innerHTML = html;
+    }
+
+    function renderHistory(runs) {
+      const container = document.getElementById("historyContainer");
+      if (!runs || runs.length === 0) {
+        container.innerHTML = `<div class="empty">No runs recorded yet.</div>`;
+        return;
+      }
+      container.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Run ID</th>
+                <th>Status</th>
+                <th>Created (UTC)</th>
+                <th>Files Copied</th>
+                <th>Errors</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${runs.map((run) => {
+                const isActive = run.status === "active";
+                const pill = isActive ? `<span class="pill pill-ok">active</span>` : `<span class="pill pill-muted">undone</span>`;
+                const btn = isActive
+                  ? `<button class="btn-danger-outline" data-undo="${esc(run.run_id)}">Undo Run</button>`
+                  : `<span style="font-size:12px;color:#6b7280;">Moved ${esc((run.moved_on_undo || []).length)} file(s)</span>`;
+                return `
+                  <tr>
+                    <td class="mono">${esc(run.run_id)}</td>
+                    <td>${pill}</td>
+                    <td>${esc(run.created_at)}</td>
+                    <td>${esc((run.created_files || []).length)}</td>
+                    <td>${esc((run.errors || []).length)}</td>
+                    <td>${btn}</td>
+                  </tr>`;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>`;
+
+      container.querySelectorAll("[data-undo]").forEach((button) => {
+        button.addEventListener("click", async () => {
+          const runId = button.getAttribute("data-undo");
+          button.disabled = true;
+          try {
+            const res = await api("/api/undo", {
+              method: "POST",
+              body: JSON.stringify({ run_id: runId }),
+            });
+            showBanner(
+              "ok",
+              `Undid run ${runId}. Moved ${(res.manifest.moved_on_undo || []).length} output file(s) to output/_undone/${runId}/. Originals remain untouched.`
+            );
+            state.plan = null;
+            applyBtn.disabled = true;
+            await loadHistory();
+          } catch (err) {
+            showBanner("err", `Undo failed: ${err.message}`);
+            button.disabled = false;
+          }
+        });
+      });
+    }
+
+    function applyStatusToUI(status) {
+      srcInput.value = status.source_dir;
+      outInput.value = status.output_dir;
+      state.lastLoadedSrc = status.source_dir;
+      state.lastLoadedOut = status.output_dir;
+      state.defaultSource = status.default_source_dir || "";
+      state.defaultOutput = status.default_output_dir || "";
+      if (status.using_sample_data) {
+        modePill.className = "pill pill-info";
+        modePill.textContent = "Sample Data";
+      } else {
+        modePill.className = "pill pill-warn";
+        modePill.textContent = "Custom Folder";
+      }
+    }
+
+    function clearPreview() {
+      state.plan = null;
+      applyBtn.disabled = true;
+      document.getElementById("summarySection").style.display = "none";
+      renderPreviewTable();
+    }
+
+    async function loadStatus() {
+      const status = await api("/api/status");
+      applyStatusToUI(status);
+    }
+
+    async function loadHistory() {
+      const data = await api("/api/history");
+      renderHistory(data.runs);
+    }
+
+    async function setDirectories(sourceDir, outputDir, label) {
+      loadDirsBtn.disabled = true;
+      useSampleBtn.disabled = true;
+      try {
+        const res = await api("/api/set-directories", {
+          method: "POST",
+          body: JSON.stringify({ source_dir: sourceDir, output_dir: outputDir }),
+        });
+        applyStatusToUI(res.status);
+        clearPreview();
+        renderHistory(res.runs);
+        showBanner(
+          "ok",
+          `${label} loaded. Click "Preview Changes" to scan the selected input folder.`
+        );
+      } catch (err) {
+        showBanner("err", `Could not load folders: ${err.message}`);
+      } finally {
+        loadDirsBtn.disabled = false;
+        useSampleBtn.disabled = false;
+      }
+    }
+
+    async function browseDirectory(kind, targetInput, button) {
+      button.disabled = true;
+      try {
+        const res = await api("/api/browse-directory", {
+          method: "POST",
+          body: JSON.stringify({ kind }),
+        });
+        if (!res.cancelled && res.path) {
+          targetInput.value = res.path;
+          clearPreview();
+          showBanner("info", `Selected ${kind} folder: ${res.path}. Click "Load Folders" to activate it.`);
+        }
+      } catch (err) {
+        showBanner("err", `Folder picker error: ${err.message}`);
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    srcInput.addEventListener("input", clearPreview);
+    outInput.addEventListener("input", clearPreview);
+    browseSrcBtn.addEventListener("click", () => browseDirectory("input", srcInput, browseSrcBtn));
+    browseOutBtn.addEventListener("click", () => browseDirectory("output", outInput, browseOutBtn));
+
+    loadDirsBtn.addEventListener("click", () => {
+      setDirectories(srcInput.value.trim(), outInput.value.trim(), "Folders");
+    });
+
+    useSampleBtn.addEventListener("click", () => {
+      if (state.defaultSource && state.defaultOutput) {
+        setDirectories(state.defaultSource, state.defaultOutput, "Sample data folders");
+      }
+    });
+
+    previewBtn.addEventListener("click", async () => {
+      previewBtn.disabled = true;
+      applyBtn.disabled = true;
+      try {
+        const srcVal = srcInput.value.trim();
+        const outVal = outInput.value.trim();
+        if (srcVal && outVal && (srcVal !== state.lastLoadedSrc || outVal !== state.lastLoadedOut)) {
+          const updated = await api("/api/set-directories", {
+            method: "POST",
+            body: JSON.stringify({ source_dir: srcVal, output_dir: outVal }),
+          });
+          applyStatusToUI(updated.status);
+          renderHistory(updated.runs);
+        }
+        const plan = await api("/api/preview", { method: "POST", body: "{}" });
+        state.plan = plan;
+        state.lastLoadedSrc = plan.source_dir;
+        state.lastLoadedOut = plan.output_dir;
+        renderSummary(plan);
+        renderPreviewTable();
+        applyBtn.disabled = plan.items.length === 0;
+        showBanner(
+          "info",
+          `Preview ready for ${plan.summary.total_files} file(s). Review leakage/warnings, then click "Apply Previewed Plan" to copy files.`
+        );
+      } catch (err) {
+        showBanner("err", `Preview failed: ${err.message}`);
+      } finally {
+        previewBtn.disabled = false;
+      }
+    });
+
+    applyBtn.addEventListener("click", async () => {
+      if (!state.plan || !state.plan.preview_token) {
+        showBanner("err", "Run Preview first before applying.");
+        return;
+      }
+      applyBtn.disabled = true;
+      previewBtn.disabled = true;
+      try {
+        const res = await api("/api/apply", {
+          method: "POST",
+          body: JSON.stringify({ preview_token: state.plan.preview_token }),
+        });
+        const m = res.manifest;
+        showBanner(
+          "ok",
+          `Copied ${m.created_files.length} file(s) in run ${m.run_id} (${m.errors.length} error(s)). Originals were not modified.`
+        );
+        state.plan = null;
+        await loadHistory();
+      } catch (err) {
+        showBanner("err", `Apply failed: ${err.message}`);
+      } finally {
+        previewBtn.disabled = false;
+      }
+    });
+
+    refreshBtn.addEventListener("click", async () => {
+      try {
+        await loadHistory();
+        showBanner("info", "History refreshed.");
+      } catch (err) {
+        showBanner("err", `Failed to refresh history: ${err.message}`);
+      }
+    });
+
+    document.getElementById("filterBar").addEventListener("click", (event) => {
+      const btn = event.target.closest("[data-filter]");
+      if (!btn) return;
+      state.filter = btn.getAttribute("data-filter");
+      document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderPreviewTable();
+    });
+
+    (async () => {
+      try {
+        await loadStatus();
+        await loadHistory();
+      } catch (err) {
+        showBanner("err", `Could not connect to local server: ${err.message}`);
+      }
+    })();
+  </script>
+</body>
+</html>

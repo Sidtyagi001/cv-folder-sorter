@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+
+# Generated runtime output and local sample copies
+sample_data/
+output/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
